@@ -1,0 +1,447 @@
+[
+  {
+    "id": "fast",
+    "name": "Fast Network Analysis",
+    "category": "Diagnostics",
+    "description": "DNS resolution, TCP, latency, ICMP and TLS in a single report.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Authorized hostname or IP",
+        "value": "localhost"
+      },
+      {
+        "key": "port",
+        "label": "Port",
+        "value": "443"
+      }
+    ]
+  },
+  {
+    "id": "ping",
+    "name": "Ping",
+    "category": "Diagnostics",
+    "description": "Four ICMP echo requests.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Authorized host",
+        "value": "localhost"
+      }
+    ]
+  },
+  {
+    "id": "trace",
+    "name": "Traceroute",
+    "category": "Diagnostics",
+    "description": "Bounded numerical route trace.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Authorized host",
+        "value": "localhost"
+      }
+    ]
+  },
+  {
+    "id": "latency",
+    "name": "TCP latency",
+    "category": "Diagnostics",
+    "description": "Five TCP handshake timings.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Authorized host",
+        "value": "localhost"
+      },
+      {
+        "key": "port",
+        "label": "Port",
+        "value": "443"
+      }
+    ]
+  },
+  {
+    "id": "jitter",
+    "name": "Jitter analysis",
+    "category": "Diagnostics",
+    "description": "Variation between TCP handshake times.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Authorized host",
+        "value": "localhost"
+      },
+      {
+        "key": "port",
+        "label": "Port",
+        "value": "443"
+      }
+    ]
+  },
+  {
+    "id": "loss",
+    "name": "ICMP packet loss",
+    "category": "Diagnostics",
+    "description": "Measure missing ICMP replies.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Authorized host",
+        "value": "localhost"
+      }
+    ]
+  },
+  {
+    "id": "tcp",
+    "name": "TCP connectivity",
+    "category": "Diagnostics",
+    "description": "Test one TCP port.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Authorized host",
+        "value": "localhost"
+      },
+      {
+        "key": "port",
+        "label": "Port",
+        "value": "443"
+      }
+    ]
+  },
+  {
+    "id": "ports",
+    "name": "Port availability",
+    "category": "Diagnostics",
+    "description": "Check up to 12 explicitly supplied ports on one authorized host.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Authorized host",
+        "value": "localhost"
+      },
+      {
+        "key": "ports",
+        "label": "Comma-separated ports",
+        "value": "22,80,443"
+      }
+    ]
+  },
+  {
+    "id": "dns",
+    "name": "DNS lookup",
+    "category": "DNS & domains",
+    "description": "Resolve a record.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Domain",
+        "value": "example.com"
+      },
+      {
+        "key": "type",
+        "label": "Record type",
+        "value": "A"
+      }
+    ]
+  },
+  {
+    "id": "records",
+    "name": "DNS records",
+    "category": "DNS & domains",
+    "description": "Resolve A, AAAA, MX, NS, TXT, CNAME, SOA.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Domain",
+        "value": "example.com"
+      }
+    ]
+  },
+  {
+    "id": "reverse",
+    "name": "Reverse DNS",
+    "category": "DNS & domains",
+    "description": "PTR records.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "IP address",
+        "value": "1.1.1.1"
+      }
+    ]
+  },
+  {
+    "id": "mx",
+    "name": "MX lookup",
+    "category": "DNS & domains",
+    "description": "Mail exchange records.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Domain",
+        "value": "example.com"
+      }
+    ]
+  },
+  {
+    "id": "spf",
+    "name": "SPF inspector",
+    "category": "DNS & domains",
+    "description": "Find SPF policy strings.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Domain",
+        "value": "example.com"
+      }
+    ]
+  },
+  {
+    "id": "dmarc",
+    "name": "DMARC inspector",
+    "category": "DNS & domains",
+    "description": "Find DMARC policy strings.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Domain",
+        "value": "example.com"
+      }
+    ]
+  },
+  {
+    "id": "dnssec",
+    "name": "DNSSEC records",
+    "category": "DNS & domains",
+    "description": "Inspect DS and DNSKEY records; not cryptographic validation.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Domain",
+        "value": "example.com"
+      }
+    ]
+  },
+  {
+    "id": "subnet",
+    "name": "Subnet calculator",
+    "category": "IP & subnetting",
+    "description": "Network, prefix, mask and address counts.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "CIDR",
+        "value": "192.168.1.50/24"
+      }
+    ]
+  },
+  {
+    "id": "cidr",
+    "name": "CIDR from range",
+    "category": "IP & subnetting",
+    "description": "Summarize an inclusive IP range into CIDRs.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "First IP",
+        "value": "192.168.1.0"
+      },
+      {
+        "key": "end",
+        "label": "Last IP",
+        "value": "192.168.1.255"
+      }
+    ]
+  },
+  {
+    "id": "contains",
+    "name": "Subnet membership",
+    "category": "IP & subnetting",
+    "description": "Check address membership.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "CIDR",
+        "value": "192.168.1.0/24"
+      },
+      {
+        "key": "address",
+        "label": "IP",
+        "value": "192.168.1.25"
+      }
+    ]
+  },
+  {
+    "id": "ip",
+    "name": "IP inspector",
+    "category": "IP & subnetting",
+    "description": "Address classification and reverse name.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "IP",
+        "value": "2001:db8::1"
+      }
+    ]
+  },
+  {
+    "id": "binary",
+    "name": "IPv4 binary converter",
+    "category": "IP & subnetting",
+    "description": "Binary, hexadecimal and integer.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "IPv4",
+        "value": "192.168.1.1"
+      }
+    ]
+  },
+  {
+    "id": "vlsm",
+    "name": "VLSM planner",
+    "category": "IP & subnetting",
+    "description": "Allocate largest host requirements first.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Parent network",
+        "value": "192.168.1.0/24"
+      },
+      {
+        "key": "hosts",
+        "label": "Host counts",
+        "value": "60,30,12"
+      }
+    ]
+  },
+  {
+    "id": "mac",
+    "name": "MAC inspector",
+    "category": "IP & subnetting",
+    "description": "Normalize address and inspect multicast/local flags.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "MAC",
+        "value": "02:00:00:00:00:01"
+      }
+    ]
+  },
+  {
+    "id": "interfaces",
+    "name": "Local interfaces",
+    "category": "Infrastructure",
+    "description": "Inspect server interfaces.",
+    "fields": []
+  },
+  {
+    "id": "counters",
+    "name": "Interface counters",
+    "category": "Infrastructure",
+    "description": "Read cumulative traffic counters.",
+    "fields": []
+  },
+  {
+    "id": "gateway",
+    "name": "Gateway & routes",
+    "category": "Infrastructure",
+    "description": "Show the Linux routing table.",
+    "fields": []
+  },
+  {
+    "id": "neighbors",
+    "name": "Neighbor table",
+    "category": "Infrastructure",
+    "description": "Read the ARP/neighbor cache.",
+    "fields": []
+  },
+  {
+    "id": "tls",
+    "name": "TLS inspector",
+    "category": "Infrastructure",
+    "description": "Inspect verified TLS and certificate.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Authorized host",
+        "value": "localhost"
+      },
+      {
+        "key": "port",
+        "label": "TLS port",
+        "value": "443"
+      }
+    ]
+  },
+  {
+    "id": "http",
+    "name": "HTTP headers",
+    "category": "Infrastructure",
+    "description": "HEAD request to an authorized server; no redirects.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Authorized host",
+        "value": "localhost"
+      },
+      {
+        "key": "port",
+        "label": "Port",
+        "value": "80"
+      },
+      {
+        "key": "scheme",
+        "label": "http or https",
+        "value": "http"
+      }
+    ]
+  },
+  {
+    "id": "curl",
+    "name": "cURL builder",
+    "category": "Infrastructure",
+    "description": "Generate a quoted HEAD command without executing.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "HTTP(S) URL",
+        "value": "https://example.com"
+      }
+    ]
+  },
+  {
+    "id": "monitor",
+    "name": "Service monitor",
+    "category": "Infrastructure",
+    "description": "Five timestamped TCP availability samples.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Authorized host",
+        "value": "localhost"
+      },
+      {
+        "key": "port",
+        "label": "Port",
+        "value": "443"
+      }
+    ]
+  },
+  {
+    "id": "pcap",
+    "name": "PCAP investigation",
+    "category": "Traffic analysis",
+    "description": "Offline topology, sessions, protocol and forensic reports.",
+    "fields": []
+  },
+  {
+    "id": "speed",
+    "name": "Browser ↔ server speed",
+    "category": "Traffic analysis",
+    "description": "Local transfer throughput, not internet speed.",
+    "fields": []
+  }
+]
