@@ -8,7 +8,7 @@ import tempfile
 from collections import Counter, defaultdict
 
 MAX_FRAMES=50000
-FIELDS="""frame.number frame.time_epoch frame.len frame.protocols eth.src eth.dst ip.src ip.dst ipv6.src ipv6.dst tcp.srcport tcp.dstport udp.srcport udp.dstport tcp.flags.syn tcp.flags.ack tcp.analysis.retransmission tcp.analysis.fast_retransmission tcp.analysis.duplicate_ack tcp.analysis.lost_segment tcp.analysis.ack_rtt dns.qry.name dns.flags.response dns.flags.rcode dns.qry.type dns.a dns.aaaa tls.handshake.type tls.handshake.extensions_server_name tls.handshake.version tls.handshake.ciphersuite http.request.method http.response.code http.host http.content_type http.content_length arp.src.proto_ipv4 arp.src.hw_mac arp.opcode wlan.sa wlan.da wlan.bssid wlan.ssid wlan.fc.type_subtype eapol.version dhcp.option.dhcp smb2.cmd sip.Method sip.Status-Code""".split()
+FIELDS="""frame.number frame.time_epoch frame.len frame.cap_len frame.protocols eth.src eth.dst ip.src ip.dst ipv6.src ipv6.dst tcp.srcport tcp.dstport udp.srcport udp.dstport tcp.flags.syn tcp.flags.ack tcp.analysis.retransmission tcp.analysis.fast_retransmission tcp.analysis.duplicate_ack tcp.analysis.lost_segment tcp.analysis.ack_rtt dns.qry.name dns.flags.response dns.flags.rcode dns.qry.type dns.a dns.aaaa tls.handshake.type tls.handshake.extensions_server_name tls.handshake.version tls.handshake.ciphersuite http.request.method http.response.code http.host http.content_type http.content_length arp.src.proto_ipv4 arp.src.hw_mac arp.opcode wlan.sa wlan.da wlan.bssid wlan.ssid wlan.fc.type_subtype eapol.version dhcp.option.dhcp smb2.cmd sip.Method sip.Status-Code""".split()
 
 def truth(value):
     return str(value).lower() in {"1","true","yes"}
@@ -26,7 +26,7 @@ def analyze_rows(rows,limit=MAX_FRAMES):
             truncated=True;break
         g=lambda k:r.get(k,"") or ""
         try:
-            t=float(g("frame.time_epoch"));size=int(g("frame.len"))
+            t=float(g("frame.time_epoch"));size=int(g("frame.cap_len") or g("frame.len"))
             if not math.isfinite(t) or size<0:continue
         except ValueError:continue
         count+=1;total+=size
@@ -102,7 +102,7 @@ def analyze_rows(rows,limit=MAX_FRAMES):
             "tcp_summary":{"events":dict(errors),"mean_ack_rtt_ms":round(sum(rtts)/len(rtts),3) if rtts else None},
             "plaintext_protocol_risk":[{"protocol":p,"frames":n,"note":"Protocol exposure indicator, not proof of leaked credentials."} for p,n in auth_risk.items()],
             "findings":findings[:2000],"packets":packets,
-            "notes":["Rows and graph are capped. Frame length may include uncaptured bytes.","No password, challenge-response hash, payload or file content export. TLS is not decrypted.","Port observations are based on captured SYN-ACK packets, not live scans."]}
+            "notes":["Rows and graph are capped. Captured length used when available; original frame length is fallback.","No password, challenge-response hash, payload or file content export. TLS is not decrypted.","Port observations are based on captured SYN-ACK packets, not live scans."]}
 
 def analyze(data):
     with tempfile.TemporaryDirectory() as tmp:

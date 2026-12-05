@@ -50,3 +50,19 @@ def test_api():
     assert r.status_code==200 and r.json()["network"]=="10.0.0.0/8"
     assert c.get("/",headers={"host":"untrusted.example"}).status_code==403
     assert c.post("/api/run/subnet",json={"options":{}},headers={"X-NetForge":"1","Origin":"https://untrusted.example"}).status_code==403
+
+def test_tshark_integration():
+    import shutil
+    import struct
+    from app.pcap import analyze
+    if not shutil.which("tshark"):
+        pytest.skip("TShark unavailable")
+    ethernet=bytes.fromhex("ffffffffffff0200000000010806")
+    arp=struct.pack("!HHBBH",1,0x0800,6,4,1)+bytes.fromhex("0200000000010a0000020000000000000a000001")
+    packet=ethernet+arp
+    capture=struct.pack("<IHHIIII",0xa1b2c3d4,2,4,0,0,65535,1)
+    capture+=struct.pack("<IIII",1700000000,0,len(packet),len(packet))+packet
+    report=analyze(capture)
+    assert report["summary"]["packets"]==1
+    assert report["protocols"][0]["protocol"]=="arp"
+    assert report["arp"][0]["ip"]=="10.0.0.2"
