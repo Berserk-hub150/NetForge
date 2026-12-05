@@ -1,0 +1,15 @@
+services:
+  netforge:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      NETFORGE_TARGETS: ${NETFORGE_TARGETS:-127.0.0.0/8,::1/128}
+    mem_limit: 768m
+    cpus: 2
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_RAW
