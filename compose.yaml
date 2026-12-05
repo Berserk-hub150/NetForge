@@ -5,6 +5,15 @@ services:
       - "127.0.0.1:8000:8000"
     environment:
       NETFORGE_TARGETS: ${NETFORGE_TARGETS:-127.0.0.0/8,::1/128}
+      OLLAMA_URL: ${OLLAMA_URL:-}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2}
+      NETFORGE_COUNTRY_DB: ${NETFORGE_COUNTRY_DB:-}
+      NETFORGE_ASN_DB: ${NETFORGE_ASN_DB:-}
+      NETFORGE_OUI_CSV: ${NETFORGE_OUI_CSV:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data:/data:ro
     mem_limit: 768m
     cpus: 2
     security_opt:

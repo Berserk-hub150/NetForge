@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel,Field
 from .engine import run,allowed_networks
 from .pcap import analyze
+from . import intel
 
 ROOT=Path(__file__).parent
 CATALOG=json.loads((ROOT/"catalog.json").read_text())
@@ -47,11 +48,11 @@ async def execute(tool:str,body:Options):
     if tool not in TOOLS or tool in {"pcap","speed"}:
         raise HTTPException(404,"Unknown tool")
     fields={f["key"]:f["value"] for f in TOOLS[tool]["fields"]}
-    if not set(body.options)<=set(fields) or any(len(v)>1024 for v in body.options.values()):
+    if not set(body.options)<=set(fields) or any(len(v)>(20000 if tool=='ai-diagnose' else 1024) for v in body.options.values()):
         raise HTTPException(400,"Invalid options")
     try:
         async with gate:
-            return await asyncio.to_thread(run,tool,{**fields,**body.options})
+            return await asyncio.to_thread(intel.run if tool in intel.IDS else run,tool,{**fields,**body.options})
     except (ValueError,KeyError) as e:
         raise HTTPException(400,str(e)) from e
     except Exception as e:

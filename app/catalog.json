@@ -443,5 +443,320 @@
     "category": "Traffic analysis",
     "description": "Local transfer throughput, not internet speed.",
     "fields": []
+  },
+  {
+    "id": "rdap",
+    "name": "RDAP registration",
+    "category": "OSINT • Infrastructure",
+    "description": "Authoritative domain, IP or ASN registration metadata (no personal contact fields).",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Domain, IP or AS number",
+        "value": "example.com"
+      }
+    ]
+  },
+  {
+    "id": "whois",
+    "name": "WHOIS registration",
+    "category": "OSINT • Infrastructure",
+    "description": "Legacy WHOIS registration dates, registrar and network metadata.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Domain or IP",
+        "value": "example.com"
+      }
+    ]
+  },
+  {
+    "id": "geo",
+    "name": "IP country & ASN",
+    "category": "OSINT • Infrastructure",
+    "description": "Look up approximate country and ASN in optional local MaxMind databases.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "IP address",
+        "value": "1.1.1.1"
+      }
+    ]
+  },
+  {
+    "id": "propagation",
+    "name": "DNS resolver comparison",
+    "category": "OSINT • Infrastructure",
+    "description": "Compare public resolver answers; not a worldwide propagation measurement.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Domain",
+        "value": "example.com"
+      },
+      {
+        "key": "type",
+        "label": "Record type",
+        "value": "A"
+      }
+    ]
+  },
+  {
+    "id": "domain-intel",
+    "name": "Domain intelligence",
+    "category": "OSINT • Infrastructure",
+    "description": "DNS, mail policies and registry metadata in one report.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Domain",
+        "value": "example.com"
+      }
+    ]
+  },
+  {
+    "id": "asn",
+    "name": "ASN registration",
+    "category": "OSINT • Infrastructure",
+    "description": "Query public registration metadata for an autonomous system.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "AS number",
+        "value": "AS13335"
+      }
+    ]
+  },
+  {
+    "id": "domain-normalize",
+    "name": "Domain normalization",
+    "category": "OSINT • Utilities",
+    "description": "Convert Unicode domains to ASCII and inspect labels.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Domain",
+        "value": "example.com"
+      }
+    ]
+  },
+  {
+    "id": "url-inspect",
+    "name": "URL inspector",
+    "category": "OSINT • Utilities",
+    "description": "Parse URL components locally without making a request.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "URL",
+        "value": "https://example.com/path?a=1"
+      }
+    ]
+  },
+  {
+    "id": "email-domain",
+    "name": "Email domain diagnostics",
+    "category": "OSINT • Infrastructure",
+    "description": "Check MX and SPF for an email domain; no account enumeration.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Domain only",
+        "value": "example.com"
+      }
+    ]
+  },
+  {
+    "id": "hash",
+    "name": "Text hashes",
+    "category": "OSINT • Utilities",
+    "description": "Calculate SHA-256, SHA-512 and SHA-1 fingerprints of supplied text.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Text",
+        "value": "NetForge"
+      }
+    ]
+  },
+  {
+    "id": "base64",
+    "name": "Base64 codec",
+    "category": "OSINT • Utilities",
+    "description": "Encode or decode supplied UTF-8 text locally.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Text",
+        "value": "NetForge"
+      },
+      {
+        "key": "mode",
+        "label": "encode or decode",
+        "value": "encode"
+      }
+    ]
+  },
+  {
+    "id": "url-codec",
+    "name": "URL encoding",
+    "category": "OSINT • Utilities",
+    "description": "Percent encode or decode supplied text.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Text",
+        "value": "hello world"
+      },
+      {
+        "key": "mode",
+        "label": "encode or decode",
+        "value": "encode"
+      }
+    ]
+  },
+  {
+    "id": "timestamp",
+    "name": "Timestamp converter",
+    "category": "OSINT • Utilities",
+    "description": "Convert Unix seconds or ISO datetime to UTC.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Unix seconds or ISO date",
+        "value": "1700000000"
+      }
+    ]
+  },
+  {
+    "id": "uuid",
+    "name": "UUID inspector",
+    "category": "OSINT • Utilities",
+    "description": "Parse UUID version, variant and hexadecimal bytes.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "UUID",
+        "value": "550e8400-e29b-41d4-a716-446655440000"
+      }
+    ]
+  },
+  {
+    "id": "hex",
+    "name": "Hex codec",
+    "category": "OSINT • Utilities",
+    "description": "Encode or decode UTF-8 hexadecimal.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Text",
+        "value": "NetForge"
+      },
+      {
+        "key": "mode",
+        "label": "encode or decode",
+        "value": "encode"
+      }
+    ]
+  },
+  {
+    "id": "entropy",
+    "name": "Text entropy",
+    "category": "OSINT • Utilities",
+    "description": "Calculate Shannon entropy; not a password-strength score.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Text",
+        "value": "NetForge"
+      }
+    ]
+  },
+  {
+    "id": "fingerprint",
+    "name": "Device evidence",
+    "category": "Infrastructure",
+    "description": "Inspect observed local neighbor MAC flags and optionally registered OUI vendors.",
+    "fields": []
+  },
+  {
+    "id": "oui",
+    "name": "MAC vendor lookup",
+    "category": "OSINT • Infrastructure",
+    "description": "Identify OUI using an optional local IEEE manufacturer CSV.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "MAC",
+        "value": "00:00:0C:00:00:00"
+      }
+    ]
+  },
+  {
+    "id": "mtr",
+    "name": "MTR path analysis",
+    "category": "Diagnostics",
+    "description": "Bounded numerical MTR report to an authorized target.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Authorized host",
+        "value": "localhost"
+      }
+    ]
+  },
+  {
+    "id": "iperf",
+    "name": "iPerf3 throughput",
+    "category": "Diagnostics",
+    "description": "Three-second test against your own iPerf3 server.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Authorized iPerf3 host",
+        "value": "localhost"
+      },
+      {
+        "key": "port",
+        "label": "Port",
+        "value": "5201"
+      }
+    ]
+  },
+  {
+    "id": "live",
+    "name": "Live service monitor",
+    "category": "Diagnostics",
+    "description": "Repeated TCP measurements with session alerts.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Authorized host",
+        "value": "localhost"
+      },
+      {
+        "key": "port",
+        "label": "Port",
+        "value": "443"
+      },
+      {
+        "key": "interval",
+        "label": "Interval seconds (5–60)",
+        "value": "10"
+      }
+    ]
+  },
+  {
+    "id": "ai-diagnose",
+    "name": "Local AI diagnosis",
+    "category": "Diagnostics",
+    "description": "Explain a pasted diagnostic report with your configured local Ollama model.",
+    "fields": [
+      {
+        "key": "target",
+        "label": "Diagnostic report text (remove secrets)",
+        "value": "TCP timeout, DNS resolved"
+      }
+    ]
   }
 ]

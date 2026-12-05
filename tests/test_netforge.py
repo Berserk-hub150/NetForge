@@ -44,7 +44,7 @@ def test_pcap():
 def test_api():
     c=TestClient(app)
     assert c.get("/").status_code==200
-    assert len(c.get("/api/tools").json())==32
+    assert len(c.get("/api/tools").json())==54
     assert c.post("/api/run/subnet",json={"options":{}}).status_code==403
     r=c.post("/api/run/subnet",json={"options":{"target":"10.0.0.1/8"}},headers={"X-NetForge":"1"})
     assert r.status_code==200 and r.json()["network"]=="10.0.0.0/8"
@@ -66,3 +66,12 @@ def test_tshark_integration():
     assert report["summary"]["packets"]==1
     assert report["protocols"][0]["protocol"]=="arp"
     assert report["arp"][0]["ip"]=="10.0.0.2"
+
+def test_intel_offline():
+    from app.intel import run,registry
+    assert run("base64",{"target":"NetForge","mode":"encode"})["result"]=="TmV0Rm9yZ2U="
+    assert run("hex",{"target":"4869","mode":"decode"})["result"]=="Hi"
+    assert run("domain-normalize",{"target":"example.com"})["ascii"]=="example.com"
+    assert run("url-inspect",{"target":"https://example.com/x"})["host"]=="example.com"
+    assert registry("192.0.2.1",[[["192.0.0.0/8"],["https://a.example/"]],[["192.0.2.0/24"],["https://b.example/"]]],"ipv4")=="https://b.example"
+    assert run("timestamp",{"target":"0"})["utc"]=="1970-01-01T00:00:00+00:00"
