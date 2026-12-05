@@ -758,5 +758,12 @@
         "value": "TCP timeout, DNS resolved"
       }
     ]
+  },
+  {
+    "id": "http-objects",
+    "name": "Recover HTTP documents & images",
+    "category": "Traffic analysis",
+    "description": "Export recognized PDF and raster images from your own unencrypted HTTP captures as a ZIP.",
+    "fields": []
   }
 ]

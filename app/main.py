@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse,Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel,Field
 from .engine import run,allowed_networks
-from .pcap import analyze
+from .pcap import analyze,recover_http
 from . import intel
 
 ROOT=Path(__file__).parent
@@ -45,7 +45,7 @@ async def scope():return {"networks":[str(n) for n in allowed_networks()],"persp
 
 @app.post("/api/run/{tool}")
 async def execute(tool:str,body:Options):
-    if tool not in TOOLS or tool in {"pcap","speed"}:
+    if tool not in TOOLS or tool in {"pcap","speed","http-objects"}:
         raise HTTPException(404,"Unknown tool")
     fields={f["key"]:f["value"] for f in TOOLS[tool]["fields"]}
     if not set(body.options)<=set(fields) or any(len(v)>(20000 if tool=='ai-diagnose' else 1024) for v in body.options.values()):
@@ -81,3 +81,16 @@ async def upload_speed(request:Request):
         total+=len(chunk)
         if total>4*1024*1024:raise HTTPException(413,"Upload exceeds 4 MB")
     return {"bytes":total}
+
+@app.post("/api/http-objects")
+async def http_objects(file:UploadFile=File(...)):
+    try:
+        data=await file.read(25*1024*1024+1)
+        if not data or len(data)>25*1024*1024:
+            raise HTTPException(400,"PCAP limit is 25 MB")
+        async with gate:
+            blob,count=await asyncio.to_thread(recover_http,data)
+        return Response(blob,media_type="application/zip",headers={"Content-Disposition":'attachment; filename="http-objects.zip"',"X-Recovered-Count":str(count)})
+    except HTTPException:raise
+    except Exception as e:raise HTTPException(422,"HTTP object recovery failed") from e
+    finally:await file.close()

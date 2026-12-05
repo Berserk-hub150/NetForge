@@ -5,10 +5,12 @@ import math
 import os
 import subprocess
 import tempfile
+import zipfile
+from pathlib import Path
 from collections import Counter, defaultdict
 
 MAX_FRAMES=50000
-FIELDS="""frame.number frame.time_epoch frame.len frame.cap_len frame.protocols eth.src eth.dst ip.src ip.dst ipv6.src ipv6.dst tcp.srcport tcp.dstport udp.srcport udp.dstport tcp.flags.syn tcp.flags.ack tcp.analysis.retransmission tcp.analysis.fast_retransmission tcp.analysis.duplicate_ack tcp.analysis.lost_segment tcp.analysis.ack_rtt dns.qry.name dns.flags.response dns.flags.rcode dns.qry.type dns.a dns.aaaa tls.handshake.type tls.handshake.extensions_server_name tls.handshake.version tls.handshake.ciphersuite http.request.method http.response.code http.host http.content_type http.content_length arp.src.proto_ipv4 arp.src.hw_mac arp.opcode wlan.sa wlan.da wlan.bssid wlan.ssid wlan.fc.type_subtype eapol.version dhcp.option.dhcp smb2.cmd sip.Method sip.Status-Code""".split()
+FIELDS="""frame.number frame.time_epoch frame.len frame.cap_len frame.protocols eth.src eth.dst ip.src ip.dst ipv6.src ipv6.dst tcp.stream tcp.seq tcp.len tcp.flags.fin tcp.flags.reset tcp.srcport tcp.dstport udp.srcport udp.dstport tcp.flags.syn tcp.flags.ack tcp.analysis.retransmission tcp.analysis.fast_retransmission tcp.analysis.duplicate_ack tcp.analysis.lost_segment tcp.analysis.ack_rtt dns.qry.name dns.flags.response dns.flags.rcode dns.qry.type dns.a dns.aaaa tls.handshake.type tls.handshake.extensions_server_name tls.handshake.version tls.handshake.ciphersuite http.request.method http.response.code http.host http.content_type http.content_length arp.src.proto_ipv4 arp.src.hw_mac arp.opcode wlan.sa wlan.da wlan.bssid wlan.ssid wlan.fc.type_subtype wlan.fc.retry wlan.fc.protected wlan_radio.channel wlan_radio.signal_dbm wlan.rsn.version eapol.version dhcp.option.dhcp smb2.cmd sip.Method sip.Status-Code""".split()
 
 def truth(value):
     return str(value).lower() in {"1","true","yes"}
@@ -17,6 +19,7 @@ def analyze_rows(rows,limit=MAX_FRAMES):
     protocols=Counter(); endpoints=Counter(); edges=Counter(); flows=Counter()
     timeline=defaultdict(Counter); arp=defaultdict(set); macs=Counter()
     dns=[]; tls=[]; http=[]; wifi=[]; discovery=[]; transport=[]; packets=[]
+    streams=defaultdict(lambda:{'segments':defaultdict(list),'packets':0,'bytes':0,'syn':False,'fin':False,'reset':False}); wifi_aps=defaultdict(lambda:{'ssids':set(),'channels':set(),'frames':0,'retry':0,'protected':0,'eapol':0,'signal':[]});
     ports=set(); errors=Counter(); auth_risk=Counter(); syns=defaultdict(set)
     first=None; last=None; total=0; count=0; truncated=False; rtts=[]
     def limited_append(items,row,cap=2000):
@@ -46,6 +49,23 @@ def analyze_rows(rows,limit=MAX_FRAMES):
         sp=g("tcp.srcport") or g("udp.srcport");dp=g("tcp.dstport") or g("udp.dstport")
         if sp and dp:flows[(src,dst,proto,sp,dp)]+=size
         frame=g("frame.number")
+        stream=g("tcp.stream")
+        if stream and stream.isdigit():
+            s=streams[stream];s["packets"]+=1;s["bytes"]+=size
+            s["syn"]|=truth(g("tcp.flags.syn"));s["fin"]|=truth(g("tcp.flags.fin"));s["reset"]|=truth(g("tcp.flags.reset"))
+            try:
+                seq=int(g("tcp.seq"));length=int(g("tcp.len"))
+                if length>0:s["segments"][(src,sp,dst,dp)].append((seq,seq+length))
+            except ValueError:pass
+        bssid=g("wlan.bssid")
+        if bssid:
+            ap=wifi_aps[bssid];ap["frames"]+=1;ap["retry"]+=truth(g("wlan.fc.retry"));ap["protected"]+=truth(g("wlan.fc.protected"));ap["eapol"]+=bool(g("eapol.version"))
+            if g("wlan.ssid"):ap["ssids"].add(g("wlan.ssid")[:100])
+            if g("wlan_radio.channel"):ap["channels"].add(g("wlan_radio.channel"))
+            try:
+                signal=float(g("wlan_radio.signal_dbm"))
+                if math.isfinite(signal):ap["signal"].append(signal)
+            except ValueError:pass
         base={"frame":frame,"source":src,"destination":dst}
         limited_append(packets,{**base,"time":t,"protocol":proto,"bytes":size,"source_port":sp,"destination_port":dp},5000)
         if truth(g("tcp.flags.syn")):
@@ -86,6 +106,19 @@ def analyze_rows(rows,limit=MAX_FRAMES):
         if len(values)>1:findings.append({"kind":"ARP mapping conflict","address":address,"count":len(values),"note":"Multiple MACs observed; could be failover or spoofing."})
     for (a,b),values in syns.items():
         if len(values)>=20:findings.append({"kind":"Many destination ports","source":a,"destination":b,"count":len(values),"note":"Possible scanning or legitimate service discovery."})
+    stream_rows=[]
+    for key,s in sorted(streams.items(),key=lambda item:int(item[0]))[:2000]:
+        directions=[]
+        for (src,sp,dst,dp),segments in s.pop("segments").items():
+            merged=[]
+            for a,b in sorted(segments):
+                if merged and a<=merged[-1][1]:merged[-1][1]=max(b,merged[-1][1])
+                else:merged.append([a,b])
+            directions.append({"source":src,"source_port":sp,"destination":dst,"destination_port":dp,
+                               "unique_payload_bytes":sum(b-a for a,b in merged),
+                               "sequence_gaps":max(0,len(merged)-1)})
+        stream_rows.append({"stream":key,**s,"directions":directions})
+    aps=[{"bssid":key,"ssids":sorted(a["ssids"]),"channels":sorted(a["channels"]),"frames":a["frames"],"retry_frames":a["retry"],"protected_frames":a["protected"],"eapol_frames":a["eapol"],"mean_signal_dbm":round(sum(a["signal"])/len(a["signal"]),2) if a["signal"] else None} for key,a in sorted(wifi_aps.items())[:2000]]
     duration=last-first if first is not None else 0
     return {"summary":{"packets":count,"captured_frame_bytes":total,"duration_seconds":round(duration,3),"truncated":truncated,
                        "mean_bits_per_second":round(total*8/duration,2) if duration>0 else None},
@@ -98,7 +131,7 @@ def analyze_rows(rows,limit=MAX_FRAMES):
             "dns":dns,"tls":tls,"http":http,"files":[r for r in http if r["content_type"] and r["status"]],
             "arp":[{"ip":a,"macs":sorted(m)} for a,m in sorted(arp.items())[:2000]],
             "ethernet":[{"mac":a,"frames":n} for a,n in macs.most_common(500)],
-            "wifi":wifi,"discovery":discovery,"tcp_events":transport,
+            "wifi":wifi,"wifi_aps":aps,"tcp_streams":stream_rows,"discovery":discovery,"tcp_events":transport,
             "tcp_summary":{"events":dict(errors),"mean_ack_rtt_ms":round(sum(rtts)/len(rtts),3) if rtts else None},
             "plaintext_protocol_risk":[{"protocol":p,"frames":n,"note":"Protocol exposure indicator, not proof of leaked credentials."} for p,n in auth_risk.items()],
             "findings":findings[:2000],"packets":packets,
@@ -119,3 +152,28 @@ def analyze(data):
         report=analyze_rows(csv.DictReader(io.StringIO(out.stdout.decode("utf-8","replace")),delimiter="\t"))
         report["unsupported_fields"]=sorted(set(FIELDS)-set(selected))
         return report
+
+
+def recover_http(data):
+    """Use TShark HTTP reassembly; export only recognized document/image signatures."""
+    with tempfile.TemporaryDirectory() as tmp:
+        path=Path(tmp)/"input.pcap"
+        path.write_bytes(data)
+        out=Path(tmp)/"objects";out.mkdir()
+        subprocess.run(["tshark","-n","-r",str(path),"-c",str(MAX_FRAMES),
+                        "-q","--export-objects","http,"+str(out)],
+                       stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=60,check=True)
+        buffer=io.BytesIO()
+        total=0;count=0
+        with zipfile.ZipFile(buffer,"w",zipfile.ZIP_DEFLATED) as z:
+            for file in sorted(out.iterdir()):
+                if count>=100:break
+                if not file.is_file() or file.is_symlink() or file.stat().st_size>10*1024*1024:continue
+                with file.open("rb") as stream:header=stream.read(16)
+                suffix=next((ext for magic,ext in [(b"%PDF-",".pdf"),(b"\x89PNG\r\n\x1a\n",".png"),(b"\xff\xd8\xff",".jpg"),(b"GIF87a",".gif"),(b"GIF89a",".gif")] if header.startswith(magic)),None)
+                if suffix is None:continue
+                if total+file.stat().st_size>25*1024*1024:break
+                count+=1;total+=file.stat().st_size
+                z.write(file,f"object-{count:03d}"+suffix)
+            z.writestr("README.txt","Recovered from unencrypted HTTP only. Files are untrusted; inspect offline before opening. Signatures do not prove safety or completeness. No executable, HTML, credential or arbitrary stream export.")
+        return buffer.getvalue(),count

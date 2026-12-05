@@ -44,7 +44,7 @@ def test_pcap():
 def test_api():
     c=TestClient(app)
     assert c.get("/").status_code==200
-    assert len(c.get("/api/tools").json())==54
+    assert len(c.get("/api/tools").json())==55
     assert c.post("/api/run/subnet",json={"options":{}}).status_code==403
     r=c.post("/api/run/subnet",json={"options":{"target":"10.0.0.1/8"}},headers={"X-NetForge":"1"})
     assert r.status_code==200 and r.json()["network"]=="10.0.0.0/8"
@@ -75,3 +75,10 @@ def test_intel_offline():
     assert run("url-inspect",{"target":"https://example.com/x"})["host"]=="example.com"
     assert registry("192.0.2.1",[[["192.0.0.0/8"],["https://a.example/"]],[["192.0.2.0/24"],["https://b.example/"]]],"ipv4")=="https://b.example"
     assert run("timestamp",{"target":"0"})["utc"]=="1970-01-01T00:00:00+00:00"
+
+def test_stream_and_wifi_metadata():
+    from app.pcap import analyze_rows
+    row={"frame.time_epoch":"1","frame.len":"100","frame.protocols":"eth:ip:tcp","ip.src":"10.0.0.1","ip.dst":"10.0.0.2","tcp.stream":"0","tcp.srcport":"1234","tcp.dstport":"80","tcp.seq":"1","tcp.len":"10","wlan.bssid":"00:00:00:00:00:01","wlan_radio.channel":"6"}
+    result=analyze_rows([row,{**row,"tcp.seq":"6"}])
+    assert result["tcp_streams"][0]["directions"][0]["unique_payload_bytes"]==15
+    assert result["wifi_aps"][0]["channels"]==["6"]

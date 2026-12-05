@@ -1,6 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 let catalog=[],category='All',active=null,report=null,busy=false,view='findings';
+let liveTimer=null,liveGeneration=0,liveRows=[],liveLast=null;
 const history=[],dialog=$('dialog');
 function el(tag,text,cls){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;}
 function choose(cat){category=cat;render();}
@@ -14,8 +15,8 @@ function render(){
  $('nav').replaceChildren(...[...new Set(catalog.map(t=>t.category))].map(c=>{const b=el('button',c,category===c?'selected':'');b.onclick=()=>choose(c);return b;}));
  $('all').classList.toggle('selected',category==='All');
 }
-function open(t){active=t;report=null;$('form').reset();$('title').textContent=t.name;$('desc').textContent=t.description;$('status').textContent='';$('result').hidden=true;$('export').hidden=true;$('visual').replaceChildren();$('tabs').replaceChildren();$('table').replaceChildren();$('filterlabel').hidden=true;$('filefield').hidden=t.id!=='pcap';$('file').required=t.id==='pcap';
- $('fields').replaceChildren(...t.fields.map(f=>{const label=el('label',f.label);const i=document.createElement('input');i.name=f.key;i.value=f.value;i.required=true;label.append(i);return label;}));dialog.showModal();}
+function open(t){stopLive();active=t;report=null;$('form').reset();$('title').textContent=t.name;$('desc').textContent=t.description;$('status').textContent='';$('result').hidden=true;$('export').hidden=true;$('visual').replaceChildren();$('tabs').replaceChildren();$('table').replaceChildren();$('filterlabel').hidden=true;$('filefield').hidden=!['pcap','http-objects'].includes(t.id);$('file').required=['pcap','http-objects'].includes(t.id);$('stop-live').hidden=true;$('alerts').hidden=t.id!=='live';
+ $('fields').replaceChildren(...t.fields.map(f=>{const label=el('label',f.label);const i=document.createElement(t.id==='ai-diagnose'?'textarea':'input');i.name=f.key;i.value=f.value;i.required=true;label.append(i);return label;}));dialog.showModal();}
 function metric(label,value){const d=el('div','','metric');d.append(el('small',label),el('strong',String(value??'N/A')));return d;}
 function visualize(data){
  const metrics=el('div','','metrics');
@@ -26,7 +27,7 @@ function visualize(data){
  $('visual').replaceChildren(metrics);
  if(data.protocols){for(const {protocol,packets} of data.protocols){const row=el('div','','barrow');const p=document.createElement('progress');p.max=data.summary.packets||1;p.value=packets;row.append(el('span',protocol),p,el('span',String(packets)));$('visual').append(row);}}
 }
-const views=[['findings','Findings'],['graph','Network graph'],['hosts','Hosts'],['connections','Connections'],['flows','Flows'],['timeline','Timeline'],['open_ports','Observed ports'],['dns','DNS'],['tls','TLS'],['http','HTTP'],['files','File metadata'],['arp','ARP'],['ethernet','Ethernet'],['wifi','Wi-Fi'],['discovery','Discovery & services'],['tcp_events','TCP events'],['plaintext_protocol_risk','Exposure indicators'],['packets','Packets']];
+const views=[['findings','Findings'],['graph','Network graph'],['hosts','Hosts'],['connections','Connections'],['flows','Flows'],['timeline','Timeline'],['open_ports','Observed ports'],['dns','DNS'],['tls','TLS'],['http','HTTP'],['files','File metadata'],['arp','ARP'],['ethernet','Ethernet'],['wifi','Wi-Fi'],['wifi_aps','Wi-Fi access points'],['tcp_streams','TCP stream coverage'],['discovery','Discovery & services'],['tcp_events','TCP events'],['plaintext_protocol_risk','Exposure indicators'],['packets','Packets']];
 function svgNode(tag,attrs){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;}
 function graph(data){
  const hostList=data.hosts.slice(0,40), positions=new Map(),svg=svgNode('svg',{viewBox:'0 0 800 440',role:'img','aria-label':'Network topology'});
@@ -52,9 +53,35 @@ function show(data){report={tool:active.name,time:new Date().toISOString(),data}
 function historyView(){$('history').replaceChildren(...(history.length?history.map(h=>{const r=el('div','','report');const info=el('div',h.tool);info.append(el('span',' · '+new Date(h.time).toLocaleTimeString()));const b=el('button','View');b.onclick=()=>{open(catalog.find(t=>t.name===h.tool));show(h.data);};r.append(info,b);return r;}):[el('p','No reports in this session.') ]));}
 async function request(path,body,json=true){const headers={'X-NetForge':'1'};if(json)headers['Content-Type']='application/json';const r=await fetch(path,{method:'POST',headers,body:json?JSON.stringify(body):body});if(!r.ok){const e=await r.json().catch(()=>({detail:'Request rejected'}));throw Error(typeof e.detail==='string'?e.detail:'Request failed');}return r.json();}
 async function speed(){let start=performance.now();const r=await fetch('/api/speed',{cache:'no-store'});if(!r.ok)throw Error('Download failed');const data=await r.arrayBuffer();const download=8*data.byteLength/Math.max(1,performance.now()-start)/1000;start=performance.now();const up=await request('/api/speed',data,false);return {download_mbps:+download.toFixed(2),upload_mbps:+(8*up.bytes/Math.max(1,performance.now()-start)/1000).toFixed(2),note:'Browser-to-NetForge server throughput; not ISP speed.'};}
-$('form').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('run').disabled=true;$('status').textContent='Running diagnostic…';try{let data;if(active.id==='pcap'){const form=new FormData();form.append('file',$('file').files[0]);data=await request('/api/pcap',form,false);}else if(active.id==='speed')data=await speed();else data=await request('/api/run/'+active.id,{options:Object.fromEntries([...$('fields').querySelectorAll('input')].map(i=>[i.name,i.value]))});show(data);history.unshift(report);history.splice(10);historyView();$('status').textContent='Complete';}catch(e){$('status').textContent=e.message;}finally{busy=false;$('run').disabled=false;}};
+$('form').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('run').disabled=true;$('status').textContent='Running diagnostic…';try{let data;if(active.id==='live'){startLive();return;}if(active.id==='http-objects'){const form=new FormData();form.append('file',$('file').files[0]);const r=await fetch('/api/http-objects',{method:'POST',headers:{'X-NetForge':'1'},body:form});if(!r.ok)throw Error('Recovery failed');const blob=await r.blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='http-objects.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);$('status').textContent='Recovered '+r.headers.get('X-Recovered-Count')+' recognized objects. Inspect offline.';return;}if(active.id==='pcap'){const form=new FormData();form.append('file',$('file').files[0]);data=await request('/api/pcap',form,false);}else if(active.id==='speed')data=await speed();else data=await request('/api/run/'+active.id,{options:Object.fromEntries([...$('fields').querySelectorAll('input,textarea')].map(i=>[i.name,i.value]))});show(data);history.unshift(report);history.splice(10);historyView();$('status').textContent='Complete';}catch(e){$('status').textContent=e.message;}finally{busy=false;$('run').disabled=false;}};
 $('export').onclick=()=>{if(!report)return;const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='netforge-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);};
-$('close').onclick=()=>{if(!busy)dialog.close();};dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+$('close').onclick=()=>{if(!busy){stopLive();dialog.close();}};dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();else stopLive();});
 $('clear').onclick=()=>{history.length=0;historyView();};$('search').oninput=render;$('filter').oninput=displayView;
 $('quick').onclick=()=>{const t=catalog.find(t=>t.id==='fast');if(t)open(t);};$('capture').onclick=()=>{const t=catalog.find(t=>t.id==='pcap');if(t)open(t);};
 Promise.all([fetch('/api/tools').then(r=>r.json()),fetch('/api/scope').then(r=>r.json())]).then(([tools,scope])=>{catalog=tools;$('scope').textContent='Active scope: '+scope.networks.join(', ');render();historyView();}).catch(e=>$('grid').textContent=e.message);
+
+function stopLive(){liveGeneration++;if(liveTimer!==null)clearTimeout(liveTimer);liveTimer=null;$('stop-live').hidden=true;}
+$('stop-live').onclick=()=>{stopLive();$('status').textContent='Monitoring stopped.';};
+$('alerts').onclick=async()=>{if('Notification' in window){const p=await Notification.requestPermission();$('status').textContent='Desktop alerts: '+p;}else $('status').textContent='Desktop notifications unavailable. In-app alerts remain active.';};
+function startLive(){
+ stopLive();const generation=liveGeneration;
+ const options=Object.fromEntries([...$('fields').querySelectorAll('input')].map(i=>[i.name,i.value]));
+ const interval=Number(options.interval);
+ if(!Number.isInteger(interval)||interval<5||interval>60){$('status').textContent='Interval must be 5–60 seconds.';return;}
+ liveRows=[];liveLast=null;$('stop-live').hidden=false;const started=Date.now();
+ async function tick(){
+   if(generation!==liveGeneration)return;
+   try{
+     const sample=await request('/api/run/live',{options});if(generation!==liveGeneration)return;
+     const row={...sample,time:new Date().toISOString()};liveRows.push(row);if(liveRows.length>360)liveRows.shift();
+     const change=liveLast!==null&&liveLast!==sample.reachable;liveLast=sample.reachable;
+     if(change&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('NetForge service status',{body:sample.reachable?'Service recovered':'Service unavailable'});}catch{}}
+     const times=liveRows.filter(r=>r.reachable).map(r=>r.ms);
+     show({samples:liveRows,successful:times.length,attempts:liveRows.length,mean_ms:times.length?+(times.reduce((a,b)=>a+b,0)/times.length).toFixed(2):null,jitter_ms:null,latest:row});
+     $('status').textContent=(sample.reachable?'Reachable':'Unavailable')+(change?' — state changed!':'')+' · '+row.time;
+   }catch(e){if(generation===liveGeneration)$('status').textContent=e.message;}
+   if(generation===liveGeneration&&Date.now()-started<3600000)liveTimer=setTimeout(tick,interval*1000);
+   else if(generation===liveGeneration){stopLive();$('status').textContent='One-hour monitoring session ended.';}
+ }
+ tick();
+}
