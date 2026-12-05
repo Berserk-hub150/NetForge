@@ -1,0 +1,52 @@
+import pytest
+import ipaddress
+from fastapi.testclient import TestClient
+from app.engine import run, subnet, vlsm, authorized, hostname
+from app.pcap import analyze_rows
+from app.main import app
+
+def test_subnet():
+    d=subnet("192.168.1.50/24")
+    assert d["network"]=="192.168.1.0/24" and d["usable_ipv4_hosts"]==254
+    assert subnet("2001:db8::1/64")["total_addresses"]==str(2**64)
+
+def test_vlsm():
+    rows=vlsm("192.168.1.0/24","60,30,12")
+    assert [r["usable_hosts"] for r in rows]==[62,30,14]
+    nets=[ipaddress.ip_network(r["network"]) for r in rows]
+    assert not any(a.overlaps(b) for i,a in enumerate(nets) for b in nets[i+1:])
+
+def test_scope(monkeypatch):
+    monkeypatch.setenv("NETFORGE_TARGETS","127.0.0.0/8")
+    assert authorized("127.0.0.1")[1]=="127.0.0.1"
+    with pytest.raises(ValueError):authorized("203.0.113.1")
+    with pytest.raises(ValueError):hostname("example.com;whoami")
+
+def test_calculators():
+    assert run("binary",{"target":"255.0.0.1"})["hex"]=="ff000001"
+    assert run("contains",{"target":"10.0.0.0/8","address":"10.0.0.2"})["contains"]
+    assert run("mac",{"target":"02:00:00:00:00:01"})["locally_administered"]
+
+def test_pcap():
+    def row(frame,**kw):
+        return {"frame.number":str(frame),"frame.time_epoch":str(frame),"frame.len":"100",
+                "frame.protocols":"eth:ip:udp:dns","ip.src":"10.0.0.2","ip.dst":"10.0.0.1",**kw}
+    report=analyze_rows([row(1,**{"dns.qry.name":"example.test"}),
+        row(2,**{"dns.qry.name":"example.test","dns.flags.response":"1","dns.flags.rcode":"3"}),
+        row(3,**{"arp.src.proto_ipv4":"10.0.0.1","arp.src.hw_mac":"00:00:00:00:00:01"}),
+        row(4,**{"arp.src.proto_ipv4":"10.0.0.1","arp.src.hw_mac":"00:00:00:00:00:02"})])
+    assert report["summary"]["packets"]==4
+    assert report["summary"]["captured_frame_bytes"]==400
+    assert report["connections"][0]["bytes"]==400
+    assert {f["kind"] for f in report["findings"]}=={"dns_error","ARP mapping conflict"}
+    assert analyze_rows([row(1),row(2)],limit=1)["summary"]["truncated"]
+
+def test_api():
+    c=TestClient(app)
+    assert c.get("/").status_code==200
+    assert len(c.get("/api/tools").json())==32
+    assert c.post("/api/run/subnet",json={"options":{}}).status_code==403
+    r=c.post("/api/run/subnet",json={"options":{"target":"10.0.0.1/8"}},headers={"X-NetForge":"1"})
+    assert r.status_code==200 and r.json()["network"]=="10.0.0.0/8"
+    assert c.get("/",headers={"host":"untrusted.example"}).status_code==403
+    assert c.post("/api/run/subnet",json={"options":{}},headers={"X-NetForge":"1","Origin":"https://untrusted.example"}).status_code==403
